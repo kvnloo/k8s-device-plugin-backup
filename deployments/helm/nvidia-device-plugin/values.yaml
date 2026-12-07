@@ -145,8 +145,13 @@ nfd:
           - vendor
 
 mps:
-  # Enable MPS DaemonSet (user still needs to activate MPS configuration by labeling a node)
-  enabled: true
+  # disableMPS acts as a feature gate for MPS support. When set to true, the
+  # MPS control daemon DaemonSet is not deployed and the MPS-related volumes
+  # are not mounted into the device plugin, so MPS cannot be used even if an
+  # MPS sharing configuration is later applied to a node.
+  # Note that leaving this as false does NOT enable MPS by itself; MPS must
+  # still be activated through a sharing configuration (e.g. by labeling a node).
+  disableMPS: false
   # root specifies the location where files and folders for managing MPS will
   # be created. This includes a daemon-specific /dev/shm and pipe and log
   # directories.
