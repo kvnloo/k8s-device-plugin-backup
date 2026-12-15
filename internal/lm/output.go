@@ -62,7 +62,11 @@ func NewOutputer(config *spec.Config, nodeConfig flags.NodeConfig, clientSets fl
 	case "", "daemonset-pod":
 		ownerRefs, err = getOwnerReferences(context.TODO(), clientSets.Core, nodeConfig.Namespace, nodeConfig.PodName)
 	case "node":
+		// Fail instead of publishing without the node owner, which would orphan the NodeFeature.
 		ownerRefs, err = getNodeOwnerReference(context.TODO(), clientSets.Core, nodeConfig.Name)
+		if err != nil {
+			return nil, err
+		}
 	default:
 		return nil, fmt.Errorf("invalid owner-mode %q: must be 'daemonset-pod' or 'node'", nodeConfig.OwnerMode)
 	}

@@ -26,6 +26,9 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
+
+	spec "github.com/NVIDIA/k8s-device-plugin/api/config/v1"
+	"github.com/NVIDIA/k8s-device-plugin/internal/flags"
 )
 
 func TestGetOwnerRefs(t *testing.T) {
@@ -149,5 +152,13 @@ func TestGetNodeOwnerReference(t *testing.T) {
 	require.Equal(t, []metav1.OwnerReference{{APIVersion: "v1", Kind: "Node", Name: "test-node", UID: "node-uid-1"}}, ownerRefs)
 
 	_, err = getNodeOwnerReference(context.Background(), fake.NewClientset(), "missing-node")
+	require.Error(t, err)
+}
+
+func TestNewOutputerNodeOwnerModeFailsWithoutNode(t *testing.T) {
+	config := &spec.Config{Flags: spec.Flags{CommandLineFlags: spec.CommandLineFlags{UseNodeFeatureAPI: new(true)}}}
+	nodeConfig := flags.NodeConfig{Name: "test-node", Namespace: "test-namespace", OwnerMode: "node"}
+
+	_, err := NewOutputer(config, nodeConfig, flags.ClientSets{Core: fake.NewClientset()})
 	require.Error(t, err)
 }
