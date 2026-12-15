@@ -25,6 +25,7 @@ type NodeConfig struct {
 	Name      string
 	Namespace string
 	PodName   string
+	OwnerMode string
 }
 
 func (n *NodeConfig) Flags() []cli.Flag {
@@ -47,6 +48,13 @@ func (n *NodeConfig) Flags() []cli.Flag {
 			Usage:       "The name of the pod for setting owner references on created resources.",
 			Destination: &n.PodName,
 			EnvVars:     []string{"POD_NAME"},
+		},
+		&cli.StringFlag{
+			Name:        "owner-mode",
+			Usage:       "The owners of created NodeFeature objects: 'daemonset-pod' (the DaemonSet and Pod) or 'node' (the node only, so labels last until the node is deleted).",
+			Value:       "daemonset-pod",
+			Destination: &n.OwnerMode,
+			EnvVars:     []string{"GFD_OWNER_MODE"},
 		},
 	}
 	return flags

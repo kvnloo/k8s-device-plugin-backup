@@ -56,7 +56,16 @@ func NewOutputer(config *spec.Config, nodeConfig flags.NodeConfig, clientSets fl
 		return nil, fmt.Errorf("required flag namespace not set")
 	}
 
-	ownerRefs, err := getOwnerReferences(context.TODO(), clientSets.Core, nodeConfig.Namespace, nodeConfig.PodName)
+	var ownerRefs []metav1.OwnerReference
+	var err error
+	switch nodeConfig.OwnerMode {
+	case "", "daemonset-pod":
+		ownerRefs, err = getOwnerReferences(context.TODO(), clientSets.Core, nodeConfig.Namespace, nodeConfig.PodName)
+	case "node":
+		ownerRefs, err = getNodeOwnerReference(context.TODO(), clientSets.Core, nodeConfig.Name)
+	default:
+		return nil, fmt.Errorf("invalid owner-mode %q: must be 'daemonset-pod' or 'node'", nodeConfig.OwnerMode)
+	}
 	if err != nil {
 		// Log the error but continue without owner references.
 		klog.Warningf("Failed to resolve owner references: %v", err)
@@ -213,4 +222,14 @@ func getOwnerReferences(ctx context.Context, client kubernetes.Interface, namesp
 	}
 
 	return ownerRefs, nil
+}
+
+// getNodeOwnerReference returns the node as the only owner, so the NodeFeature
+// is garbage-collected with the node rather than with the DaemonSet.
+func getNodeOwnerReference(ctx context.Context, client kubernetes.Interface, nodeName string) ([]metav1.OwnerReference, error) {
+	node, err := client.CoreV1().Nodes().Get(ctx, nodeName, metav1.GetOptions{})
+	if err != nil {
+		return nil, fmt.Errorf("failed to get node %s: %w", nodeName, err)
+	}
+	return []metav1.OwnerReference{{APIVersion: "v1", Kind: "Node", Name: node.Name, UID: node.UID}}, nil
 }

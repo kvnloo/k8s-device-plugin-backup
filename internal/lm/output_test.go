@@ -141,3 +141,13 @@ func TestGetOwnerRefs(t *testing.T) {
 		})
 	}
 }
+
+func TestGetNodeOwnerReference(t *testing.T) {
+	node := &corev1.Node{Name: "test-node", UID: types.UID("node-uid-1")}
+	ownerRefs, err := getNodeOwnerReference(context.Background(), fake.NewClientset(node), "test-node")
+	require.NoError(t, err)
+	require.Equal(t, []metav1.OwnerReference{{APIVersion: "v1", Kind: "Node", Name: "test-node", UID: "node-uid-1"}}, ownerRefs)
+
+	_, err = getNodeOwnerReference(context.Background(), fake.NewClientset(), "missing-node")
+	require.Error(t, err)
+}
